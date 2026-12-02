@@ -1,19 +1,15 @@
 name: Gemini Code Review
-description: Reviews a pull request with Google's Gemini and posts the findings as inline review comments.
+description: "Reviews a pull request with Google's Gemini and posts the findings as inline review comments. The comment `/gemini-review [neon|hydrogen|carbon]` picks the model, and neon is the default."
 
 inputs:
   GITHUB_TOKEN:
-    description: Token used to read the pull request and to post the review. It needs `pull-requests: write`.
+    description: "Token used to read the pull request and to post the review. It needs the permission `pull-requests: write`."
     required: true
   GEMINI_API_KEY:
-    description: Google Gemini API key.
+    description: "Google Gemini API key."
     required: true
-  GEMINI_MODEL:
-    description: Gemini model to use.
-    required: false
-    default: gemini-3.8-flash
   EXCLUDE:
-    description: Comma-separated file patterns to leave out of the review, for example `*.md,*.lock`.
+    description: "Comma-separated file patterns to leave out of the review, for example `*.md,*.lock`."
     required: false
     default: ''
 
@@ -23,6 +19,13 @@ runs:
     - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
       with:
         python-version: '3.12'
+
+    - name: Pick the model from the comment
+      id: model
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: python "$ACTION_PATH/select_model.py"
 
     - name: Install pinned packages
       shell: bash
@@ -36,6 +39,6 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         GITHUB_TOKEN: ${{ inputs.GITHUB_TOKEN }}
         GEMINI_API_KEY: ${{ inputs.GEMINI_API_KEY }}
-        GEMINI_MODEL: ${{ inputs.GEMINI_MODEL }}
+        GEMINI_MODEL: ${{ steps.model.outputs.model }}
         EXCLUDE: ${{ inputs.EXCLUDE }}
       run: python "$ACTION_PATH/review_code_gemini.py"
